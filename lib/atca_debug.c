@@ -40,7 +40,8 @@ ATCA_STATUS atca_trace_msg(ATCA_STATUS status, const char * msg)
     if (ATCA_SUCCESS != status)
     {
         (void)fprintf(NULL != g_trace_fp ? g_trace_fp : stderr, msg, status);
-        (void)fflush(g_trace_fp);
+        if(g_trace_fp != NULL)
+            (void)fflush(g_trace_fp);
     }
     return status;
 }
