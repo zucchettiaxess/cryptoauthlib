@@ -647,7 +647,11 @@ ATCA_STATUS atcac_pk_init_pem(
         }
         else
         {
+          #if (MBEDTLS_VERSION_NUMBER < 0x03000000)
             ret = mbedtls_pk_parse_key((mbedtls_pk_context*)ctx, buf, buflen, NULL, 0);
+          #else
+            ret = mbedtls_pk_parse_key((mbedtls_pk_context*)ctx, buf, buflen, NULL, 0, NULL, NULL);
+          #endif
         }
         status = (!ret) ? ATCA_SUCCESS : ATCA_FUNC_FAIL;
     }
@@ -736,8 +740,13 @@ ATCA_STATUS atcac_pk_sign(
             mbedtls_mpi_init(&s);
 
             //ret = mbedtls_ecdsa_sign(&mbedtls_pk_ec(*ctx)->grp, &r, &s, &mbedtls_pk_ec(*ctx)->d, digest, dig_len, NULL, NULL);
+          #if (MBEDTLS_VERSION_NUMBER < 0x03000000)
             ret = mbedtls_ecdsa_sign_det(&mbedtls_pk_ec(ctx->mctx)->grp, &r, &s,
                                          &mbedtls_pk_ec(ctx->mctx)->d, digest, dig_len, MBEDTLS_MD_SHA256);
+          #else
+            ret = mbedtls_ecdsa_sign_det_ext(&mbedtls_pk_ec(ctx->mctx)->grp, &r, &s,
+                                             &mbedtls_pk_ec(ctx->mctx)->d, digest, dig_len, MBEDTLS_MD_SHA256, NULL, NULL);
+          #endif
 
             if (!ret)
             {
@@ -756,7 +765,11 @@ ATCA_STATUS atcac_pk_sign(
             break;
         }
         case MBEDTLS_PK_RSA:
+          #if (MBEDTLS_VERSION_NUMBER < 0x03000000)
             ret = mbedtls_pk_sign((mbedtls_pk_context*)ctx, MBEDTLS_MD_SHA256, digest, dig_len, signature, sig_len, NULL, NULL);
+          #else
+            ret = mbedtls_pk_sign((mbedtls_pk_context*)ctx, MBEDTLS_MD_SHA256, digest, dig_len, signature, MBEDTLS_MPI_MAX_SIZE, sig_len, NULL, NULL);
+          #endif  
             break;
         default:
             break;
@@ -864,6 +877,7 @@ ATCA_STATUS atcac_pk_derive(
 
 
 #ifndef MBEDTLS_ECDSA_SIGN_ALT
+#if (MBEDTLS_VERSION_NUMBER < 0x03000000)
 #include "mbedtls/pk_internal.h"
 #include "atcacert/atcacert_der.h"
 
@@ -1050,6 +1064,7 @@ const mbedtls_pk_info_t atca_mbedtls_eckey_info = {
 };
 
 #endif
+#endif
 
 
 /** \brief Initializes an mbedtls pk context for use with EC operations
@@ -1076,7 +1091,11 @@ int atca_mbedtls_pk_init_ext(ATCADevice device, mbedtls_pk_context * pkey, const
 #ifdef MBEDTLS_ECDSA_SIGN_ALT
         ret = mbedtls_pk_setup(pkey, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY));
 #else
+      #if (MBEDTLS_VERSION_NUMBER < 0x03000000)
         ret = mbedtls_pk_setup(pkey, &atca_mbedtls_eckey_info);
+      #else
+        ret = mbedtls_pk_setup(pkey, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY));
+      #endif
 #endif
     }
 
